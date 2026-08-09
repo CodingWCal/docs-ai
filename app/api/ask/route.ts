@@ -1,21 +1,28 @@
-import { NextResponse } from "next/server";
+import { NextResponse, type NextRequest } from "next/server";
 import { randomBytes } from "node:crypto";
 import { getSession } from "@/lib/session";
 import { db, all, one } from "@/lib/db";
 import { answerFor, type SourceChunk } from "@/lib/retrieval";
+import { corsHeaders, handleOptions } from "@/lib/cors";
 
 export const runtime = "nodejs";
 
-export async function POST(req: Request) {
+export async function OPTIONS(req: NextRequest) {
+  const res = handleOptions(req);
+  if (!res) return new NextResponse(null, { status: 405 });
+  return res;
+}
+
+export async function POST(req: NextRequest) {
   let body: { assistantId?: unknown; embed_key?: unknown; question?: unknown };
   try {
     body = await req.json();
   } catch {
-    return NextResponse.json({ error: "invalid json" }, { status: 400 });
+    return NextResponse.json({ error: "invalid json" }, { status: 400, headers: corsHeaders() });
   }
   const question = String(body.question ?? "").trim().slice(0, 500);
   if (!question) {
-    return NextResponse.json({ error: "question required" }, { status: 400 });
+    return NextResponse.json({ error: "question required" }, { status: 400, headers: corsHeaders() });
   }
   const embedKey = String(body.embed_key ?? "").trim();
 
@@ -31,13 +38,13 @@ export async function POST(req: Request) {
   } else {
     const session = await getSession();
     if (!session) {
-      return NextResponse.json({ error: "unauthorized" }, { status: 401 });
+      return NextResponse.json({ error: "unauthorized" }, { status: 401, headers: corsHeaders() });
     }
     const assistantId = String(body.assistantId ?? "").trim();
     if (!assistantId) {
       return NextResponse.json(
         { error: "assistantId or embed_key required" },
-        { status: 400 },
+        { status: 400, headers: corsHeaders() },
       );
     }
     assistant = await one<{ id: string }>(
@@ -47,7 +54,7 @@ export async function POST(req: Request) {
     visitor = `owner:${session.ownerId}`;
   }
   if (!assistant) {
-    return NextResponse.json({ error: "assistant not found" }, { status: 404 });
+    return NextResponse.json({ error: "assistant not found" }, { status: 404, headers: corsHeaders() });
   }
 
   const chunks = await all<SourceChunk>(
@@ -70,5 +77,5 @@ export async function POST(req: Request) {
     ],
   });
 
-  return NextResponse.json({ answer, sources });
+  return NextResponse.json({ answer, sources }, { headers: corsHeaders() });
 }

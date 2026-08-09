@@ -4,9 +4,6 @@
   "devCommand": "next dev",
   "installCommand": "npm install",
   "framework": "nextjs",
-  "functions": {
-    "api/*.ts": { "runtime": "nodejs22.x", "maxDuration": 60 }
-  },
   "headers": [
     {
       "source": "/api/widget/(.*)",

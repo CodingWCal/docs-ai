@@ -378,3 +378,47 @@ test("engine: ask requires a question; crawl requires auth", async () => {
   });
   assert.equal(missing.status, 400);
 });
+
+test("widget: serves embed script for a valid embed_key", async () => {
+  const cookie = await newOwner();
+  const assistant = await createAssistant(cookie, "Bluebird", SITE);
+
+  const res = await fetch(`${BASE}/api/widget/${assistant.embed_key}.js`);
+  assert.equal(res.status, 200);
+  assert.match(res.headers.get("content-type") ?? "", /javascript/);
+  const js = await res.text();
+  assert.ok(js.includes(assistant.embed_key), "embed script must carry its own key");
+  assert.ok(js.includes("api/ask"), "script must talk to the ask endpoint");
+
+  const unknown = await fetch(`${BASE}/api/widget/deadbeef.js`);
+  assert.equal(unknown.status, 404);
+});
+
+test("widget: ask endpoint answers cross-origin preflight + CORS headers", async () => {
+  const cookie = await newOwner();
+  const assistant = await createAssistant(cookie, "Bluebird", SITE);
+  await fetch(`${BASE}/api/crawl`, {
+    method: "POST",
+    headers: { "content-type": "application/json", cookie },
+    body: JSON.stringify({ assistantId: assistant.id }),
+  });
+
+  const preflight = await fetch(`${BASE}/api/ask`, {
+    method: "OPTIONS",
+    headers: { origin: "https://some-visitor-site.example", "access-control-request-method": "POST" },
+  });
+  assert.equal(preflight.status, 204);
+  assert.equal(preflight.headers.get("access-control-allow-origin"), "*");
+
+  const ask = await fetch(`${BASE}/api/ask`, {
+    method: "POST",
+    headers: {
+      "content-type": "application/json",
+      origin: "https://some-visitor-site.example",
+    },
+    body: JSON.stringify({ embed_key: assistant.embed_key, question: "What time does the shop open?" }),
+  });
+  assert.equal(ask.headers.get("access-control-allow-origin"), "*");
+  const body = await ask.json();
+  assert.match(body.answer, /seven in the morning/i);
+});
