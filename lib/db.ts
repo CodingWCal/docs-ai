@@ -10,14 +10,14 @@ export function db(): Client {
   return _db;
 }
 
-type SqlArgs = Record<string, string | number | bigint | boolean | null>;
+type SqlArgs = InArgs | Record<string, string | number | bigint | boolean | null>;
 
 /** Run a statement; returns rows as plain objects. */
 export async function all<T = Record<string, unknown>>(
   sql: string,
-  args: SqlArgs = {},
+  args: SqlArgs = [],
 ): Promise<T[]> {
-  const rs = await db().execute({ sql, args: args as InArgs });
+  const rs = await db().execute({ sql, args });
   return rs.rows as T[];
 }
 

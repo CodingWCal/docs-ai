@@ -1,4 +1,4 @@
-# DocsAI — schema (source of truth)
+-- DocsAI — schema (source of truth)
 
 -- Owner accounts
 CREATE TABLE IF NOT EXISTS owners (
