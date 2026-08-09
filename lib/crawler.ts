@@ -55,11 +55,10 @@ export async function crawlSite(
 ): Promise<CrawledPage[]> {
   const { maxPages = 8, maxDepth = 1 } = opts;
   const start = new URL(siteUrl);
+  const startUrl = start.pathname === "/" ? `${start.origin}/` : start.href;
   const pages: CrawledPage[] = [];
   const seen = new Set<string>();
-  const queue: { url: string; depth: number }[] = [
-    { url: `${start.origin}/`, depth: 0 },
-  ];
+  const queue: { url: string; depth: number }[] = [{ url: startUrl, depth: 0 }];
 
   while (queue.length > 0 && pages.length < maxPages) {
     const { url, depth } = queue.shift()!;

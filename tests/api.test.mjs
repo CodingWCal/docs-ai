@@ -496,4 +496,14 @@ test("demo: seed endpoint provisions the public /d/demo (token-gated)", async ()
   assert.equal(demo.status, 200);
   const html = await demo.text();
   assert.ok(html.includes("/api/widget/"), "demo page must embed the widget");
+
+  // Path-based crawl target (crawler must start at the path, not the root).
+  const pathSeed = await fetch(`${BASE}/api/seed-demo`, {
+    method: "POST",
+    headers: { "content-type": "application/json", "x-seed-token": "test-seed-token" },
+    body: JSON.stringify({ site_url: `${SITE}/demo.html` }),
+  });
+  assert.equal(pathSeed.status, 200);
+  const pathBody = await pathSeed.json();
+  assert.ok(pathBody.chunks >= 1, "path crawl must index the demo.html page");
 });

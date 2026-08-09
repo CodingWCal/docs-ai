@@ -37,6 +37,7 @@ export async function POST(req: NextRequest) {
   } catch {
     return NextResponse.json({ error: "invalid site_url" }, { status: 400 });
   }
+  const crawlTarget = parsed.href.endsWith("/") ? parsed.href.slice(0, -1) : parsed.href;
 
   // Owner
   let owner = await one<{ id: string }>(
@@ -62,13 +63,13 @@ export async function POST(req: NextRequest) {
     const embedKey = randomBytes(12).toString("hex");
     await db().execute({
       sql: "INSERT INTO assistants (id, owner_id, name, slug, site_url, status, embed_key, created_at) VALUES (?, ?, 'DocsAI Demo', ?, ?, 'pending', ?, ?)",
-      args: [id, owner.id, DEMO_SLUG, parsed.origin, embedKey, Date.now()],
+      args: [id, owner.id, DEMO_SLUG, crawlTarget, embedKey, Date.now()],
     });
     assistant = { id, embed_key: embedKey };
   }
 
   // Crawl (idempotent re-index)
-  const pages = await crawlSite(parsed.origin, { maxPages: 8, maxDepth: 1 });
+  const pages = await crawlSite(crawlTarget, { maxPages: 8, maxDepth: 1 });
   if (pages.length === 0) {
     return NextResponse.json({ error: "crawl found no pages" }, { status: 502 });
   }
