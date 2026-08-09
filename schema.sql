@@ -4,7 +4,7 @@
 CREATE TABLE IF NOT EXISTS owners (
   id            TEXT PRIMARY KEY,          -- uuid
   email         TEXT NOT NULL UNIQUE,
-  password_hash TEXT NOT NULL,             -- PBKDF2 hex (sha256, 210k iters, salt embedded)
+  password_hash TEXT,                      -- PBKDF2 hex (sha256, 210k iters, salt embedded); NULL for Google-only owners
   created_at    INTEGER NOT NULL
 );
 

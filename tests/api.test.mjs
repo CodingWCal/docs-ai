@@ -48,7 +48,12 @@ function spinUpServer() {
     {
       cwd: root,
       stdio: ["ignore", "pipe", "pipe"],
-      env: { ...process.env, SEED_TOKEN: "test-seed-token" },
+      env: {
+        ...process.env,
+        SEED_TOKEN: "test-seed-token",
+        GOOGLE_CLIENT_ID: "test-client-id",
+        GOOGLE_CLIENT_SECRET: "test-client-secret",
+      },
     },
   );
   server.stdout?.on("data", () => {});
@@ -145,6 +150,50 @@ test("register: duplicate email → 409", async () => {
   await fetch(`${BASE}/api/register`, { method: "POST", headers: { "content-type": "application/json" }, body });
   const res = await fetch(`${BASE}/api/register`, { method: "POST", headers: { "content-type": "application/json" }, body });
   assert.equal(res.status, 409);
+});
+
+test("google: /api/auth/google redirects to consent with state cookie", async () => {
+  const res = await fetch(`${BASE}/api/auth/google`, { redirect: "manual" });
+  assert.ok([302, 307].includes(res.status), "redirect status");
+  const loc = new URL(res.headers.get("location") ?? "");
+  assert.equal(loc.origin, "https://accounts.google.com");
+  assert.equal(loc.pathname, "/o/oauth2/v2/auth");
+  assert.equal(loc.searchParams.get("client_id"), "test-client-id");
+  assert.equal(loc.searchParams.get("response_type"), "code");
+  assert.ok(loc.searchParams.get("state"), "consent URL must carry a state param");
+  assert.ok(
+    loc.searchParams.get("redirect_uri")?.includes("/api/auth/google/callback"),
+    "redirect_uri must point at the callback",
+  );
+  const setCookie = res.headers.get("set-cookie") ?? "";
+  assert.ok(
+    setCookie.includes("docsai_oauth_state="),
+    "must arm the CSRF state cookie",
+  );
+});
+
+test("google: callback rejects a mismatched state (CSRF guard)", async () => {
+  const res = await fetch(
+    `${BASE}/api/auth/google/callback?code=fake&state=attacker`,
+    { redirect: "manual" },
+  );
+  assert.ok([302, 307].includes(res.status), "redirect status");
+  assert.equal(new URL(res.headers.get("location") ?? "/").pathname + new URL(res.headers.get("location") ?? "/").search, "/login?error=google_state");
+});
+
+test("google: callback without code redirects to denied", async () => {
+  // Complete the legit pre-step so state matches, then drop the code.
+  const start = await fetch(`${BASE}/api/auth/google`, { redirect: "manual" });
+  const state = new URL(start.headers.get("location") ?? "").searchParams.get("state");
+  const cookie = (start.headers.get("set-cookie") ?? "").split(";")[0];
+  assert.ok(state && cookie, "pre-step must arm state + cookie");
+
+  const res = await fetch(`${BASE}/api/auth/google/callback?state=${state}`, {
+    headers: { cookie },
+    redirect: "manual",
+  });
+  assert.ok([302, 307].includes(res.status), "redirect status");
+  assert.equal(new URL(res.headers.get("location") ?? "/").pathname + new URL(res.headers.get("location") ?? "/").search, "/login?error=google_denied");
 });
 
 test("login: wrong password → 401", async () => {

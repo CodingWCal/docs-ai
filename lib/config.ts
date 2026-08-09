@@ -25,6 +25,8 @@ export const config = {
   dailyChatCap: Number(process.env.CUSTOMER_CHAT_DAILY_CAP ?? 20),
   maxAnswerTokens: Number(process.env.MAX_ANSWER_TOKENS ?? 400),
   openaiKey: process.env.OPENAI_API_KEY ?? "",
+  googleClientId: process.env.GOOGLE_CLIENT_ID ?? "",
+  googleClientSecret: process.env.GOOGLE_CLIENT_SECRET ?? "",
 };
 
 export const isProd = process.env.NODE_ENV === "production";
