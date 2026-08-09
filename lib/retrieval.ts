@@ -126,11 +126,16 @@ export function answerFor(question: string, chunks: SourceChunk[]): {
   }
 
   const q = tokenize(question);
-  const parts = sentenceSplit(chosen.text)
-    .filter((s) => scoreSentence(q, s) > 0)
-    .slice(0, 3);
+  const sentences = sentenceSplit(chosen.text);
+  const parts = sentences.filter((s) => scoreSentence(q, s) > 0).slice(0, 3);
   if (parts.length === 0) {
     return { answer: FALLBACK_ANSWER, sources };
   }
-  return { answer: parts.join(" ").slice(0, 420), sources };
+  // Thin answers leave visitors 30%; finish the thought from context.
+  let answered = parts.join(" ");
+  for (const s of sentences) {
+    if (answered.length >= 30 || answered.includes(s)) break;
+    if (s.length > 12) answered += " " + s;
+  }
+  return { answer: answered.slice(0, 420), sources };
 }
