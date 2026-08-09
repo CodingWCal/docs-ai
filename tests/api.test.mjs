@@ -8,12 +8,37 @@
 import { test, before, after } from "node:test";
 import assert from "node:assert/strict";
 import { spawn, execSync } from "node:child_process";
-import { join } from "node:path";
+import { createServer } from "node:http";
+import { readFileSync } from "node:fs";
+import { join, resolve } from "node:path";
 
 const PORT = 3017;
+const FIXTURE_PORT = 3020;
 const BASE = `http://127.0.0.1:${PORT}`;
+const SITE = `http://127.0.0.1:${FIXTURE_PORT}`;
+
+const fixtureRoot = resolve(join(import.meta.dirname, "fixtures", "site"));
 
 let server;
+let fixtureServer;
+
+/** Serves tests/fixtures/site as a same-origin crawl target. */
+function spinUpFixtureServer() {
+  fixtureServer = createServer((req, res) => {
+    const pathname = (req.url ?? "/").split("?")[0];
+    const trimmed = pathname.replace(/^\/+/, "");
+    const file = pathname === "/" ? "index.html" : trimmed.includes(".") ? trimmed : `${trimmed}.html`;
+    try {
+      const body = readFileSync(join(fixtureRoot, file));
+      res.writeHead(200, { "content-type": "text/html; charset=utf-8" });
+      res.end(body);
+    } catch {
+      res.writeHead(404);
+      res.end("not found");
+    }
+  });
+  return new Promise((resolveOk) => fixtureServer.listen(FIXTURE_PORT, "127.0.0.1", resolveOk));
+}
 
 function spinUpServer() {
   const root = join(import.meta.dirname, "..");
@@ -50,19 +75,23 @@ function cookieFrom(res) {
 }
 
 before(async () => {
+  await spinUpFixtureServer();
   spinUpServer();
   await waitForReady();
 });
 
 after(() => {
   server?.kill();
+  fixtureServer?.close();
   // npx leaves the child next process behind on Windows; kill by port owner
-  try {
-    execSync(
-      `powershell -Command "Get-NetTCPConnection -LocalPort ${PORT} -ErrorAction SilentlyContinue | ForEach-Object { Stop-Process -Id $_.OwningProcess -Force }"`,
-    );
-  } catch {
-    /* port already free */
+  for (const p of [PORT, FIXTURE_PORT]) {
+    try {
+      execSync(
+        `powershell -Command "Get-NetTCPConnection -LocalPort ${p} -ErrorAction SilentlyContinue | ForEach-Object { Stop-Process -Id $_.OwningProcess -Force }"`,
+      );
+    } catch {
+      /* port already free */
+    }
   }
 });
 
@@ -216,4 +245,136 @@ test("assistants: create + list with session", async () => {
   const { assistants } = await list.json();
   assert.ok(assistants.length >= 1);
   assert.ok(assistants.some((a) => a.name === "Bluebird Café"));
+});
+
+async function newOwner() {
+  const reg = await fetch(`${BASE}/api/register`, {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ email: `owner-${Date.now()}-${Math.random()}@example.test`, password: "password123" }),
+  });
+  return cookieFrom(reg);
+}
+
+async function createAssistant(cookie, name, siteUrl) {
+  const res = await fetch(`${BASE}/api/assistants`, {
+    method: "POST",
+    headers: { "content-type": "application/json", cookie },
+    body: JSON.stringify({ name, site_url: siteUrl }),
+  });
+  assert.equal(res.status, 201);
+  return (await res.json()).assistant;
+}
+
+test("engine: crawl indexes the fixture site and flips status to ready", async () => {
+  const cookie = await newOwner();
+  const assistant = await createAssistant(cookie, "Bluebird", SITE);
+
+  const res = await fetch(`${BASE}/api/crawl`, {
+    method: "POST",
+    headers: { "content-type": "application/json", cookie },
+    body: JSON.stringify({ assistantId: assistant.id }),
+  });
+  assert.equal(res.status, 200);
+  const body = await res.json();
+  assert.equal(body.pages, 4, "should crawl exactly the 4 fixture pages");
+  assert.ok(body.chunks >= 4, "expected at least one chunk per fixture page");
+
+  // Assistant is now ready; sources hang together.
+  const list = await fetch(`${BASE}/api/assistants`, { headers: { cookie } });
+  const { assistants } = await list.json();
+  const updated = assistants.find((a) => a.id === assistant.id);
+  assert.equal(updated.status, "ready");
+});
+
+test("engine: ask answers from crawled content and logs the query", async () => {
+  const cookie = await newOwner();
+  const assistant = await createAssistant(cookie, "Bluebird", SITE);
+  await fetch(`${BASE}/api/crawl`, {
+    method: "POST",
+    headers: { "content-type": "application/json", cookie },
+    body: JSON.stringify({ assistantId: assistant.id }),
+  });
+
+  const res = await fetch(`${BASE}/api/ask`, {
+    method: "POST",
+    headers: { "content-type": "application/json", cookie },
+    body: JSON.stringify({ assistantId: assistant.id, question: "How much does Bluebird charge per month?" }),
+  });
+  assert.equal(res.status, 200);
+  const body = await res.json();
+  assert.match(body.answer, /ninety nine/i);
+  assert.ok(body.sources.length >= 1);
+  assert.ok(body.sources.every((s) => s.url.startsWith(SITE)));
+
+  // A question answered from a different page travels across pages too.
+  const res2 = await fetch(`${BASE}/api/ask`, {
+    method: "POST",
+    headers: { "content-type": "application/json", cookie },
+    body: JSON.stringify({ assistantId: assistant.id, question: "What time does the shop open?" }),
+  });
+  const body2 = await res2.json();
+  assert.match(body2.answer, /seven in the morning/i);
+});
+
+test("engine: ask via embed_key works with no session (widget path)", async () => {
+  const cookie = await newOwner();
+  const assistant = await createAssistant(cookie, "Bluebird", SITE);
+  await fetch(`${BASE}/api/crawl`, {
+    method: "POST",
+    headers: { "content-type": "application/json", cookie },
+    body: JSON.stringify({ assistantId: assistant.id }),
+  });
+
+  const res = await fetch(`${BASE}/api/ask`, {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ embed_key: assistant.embed_key, question: "How much is it?" }),
+  });
+  assert.equal(res.status, 200);
+  const body = await res.json();
+  assert.match(body.answer, /ninety nine/i);
+});
+
+test("engine: unknowns → 404 (crawl foreign assistant, bad ids)", async () => {
+  const ownerA = await newOwner();
+  const assistantA = await createAssistant(ownerA, "Bluebird", SITE);
+  const ownerB = await newOwner();
+
+  const foreign = await fetch(`${BASE}/api/crawl`, {
+    method: "POST",
+    headers: { "content-type": "application/json", cookie: ownerB },
+    body: JSON.stringify({ assistantId: assistantA.id }),
+  });
+  assert.equal(foreign.status, 404);
+
+  const notFound = await fetch(`${BASE}/api/crawl`, {
+    method: "POST",
+    headers: { "content-type": "application/json", cookie: ownerB },
+    body: JSON.stringify({ assistantId: "nope" }),
+  });
+  assert.equal(notFound.status, 404);
+
+  const ask404 = await fetch(`${BASE}/api/ask`, {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ embed_key: "does-not-exist", question: "hi" }),
+  });
+  assert.equal(ask404.status, 404);
+});
+
+test("engine: ask requires a question; crawl requires auth", async () => {
+  const noAuth = await fetch(`${BASE}/api/crawl`, {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ assistantId: "x" }),
+  });
+  assert.equal(noAuth.status, 401);
+
+  const missing = await fetch(`${BASE}/api/ask`, {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ embed_key: "x" }),
+  });
+  assert.equal(missing.status, 400);
 });
