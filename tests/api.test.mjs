@@ -506,4 +506,16 @@ test("demo: seed endpoint provisions the public /d/demo (token-gated)", async ()
   assert.equal(pathSeed.status, 200);
   const pathBody = await pathSeed.json();
   assert.ok(pathBody.chunks >= 1, "path crawl must index the demo.html page");
+
+  // Answers from the demo must not echo the question back.
+  const demoPage = await (await fetch(`${BASE}/d/demo`)).text();
+  const key = demoPage.match(/\/api\/widget\/([0-9a-f]+)\.js/)?.[1];
+  const ask = await fetch(`${BASE}/api/ask`, {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ embed_key: key, question: "How much is the cold brew?" }),
+  });
+  const asked = await ask.json();
+  assert.match(asked.answer, /five dollars/i, "answer must carry the fact");
+  assert.ok(!asked.answer.toLowerCase().includes("how much is the cold brew"), "must not echo the question");
 });

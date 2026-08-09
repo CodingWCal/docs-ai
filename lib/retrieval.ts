@@ -100,6 +100,20 @@ function scoreSentence(q: string[], text: string): number {
   return hits;
 }
 
+/** Don't answer a question by echoing the question back. */
+function echoesQuestion(question: string, sentence: string): boolean {
+  const a = question.toLowerCase().replace(/[^a-z0-9 ]/g, "");
+  const b = sentence.toLowerCase().replace(/[^a-z0-9 ]/g, "");
+  return a.length > 8 && b.length > 8 && (b.includes(a) || a.includes(b));
+}
+
+/** FAQ-style bullet ("How much is…?") is a question, not an answer. */
+function isFaqBullet(sentence: string): boolean {
+  return /^[“"]\s*(how|what|where|when|why|do|does|can|could|is|are)\b/i.test(
+    sentence.trim(),
+  );
+}
+
 export function answerFor(question: string, chunks: SourceChunk[]): {
   answer: string;
   sources: { url: string; snippet: string }[];
@@ -127,7 +141,11 @@ export function answerFor(question: string, chunks: SourceChunk[]): {
 
   const q = tokenize(question);
   const sentences = sentenceSplit(chosen.text);
-  const parts = sentences.filter((s) => scoreSentence(q, s) > 0).slice(0, 3);
+  const parts = sentences
+    .filter((s) => scoreSentence(q, s) > 0)
+    .filter((s) => !echoesQuestion(question, s))
+    .filter((s) => !isFaqBullet(s))
+    .slice(0, 3);
   if (parts.length === 0) {
     return { answer: FALLBACK_ANSWER, sources };
   }
