@@ -44,4 +44,29 @@ body {
   box-shadow: var(--shadow);
 }
 
+/* Press feedback + focus (design-eng: tactile, never sluggish) */
+button,
+a,
+input {
+  transition:
+    transform 160ms ease-out,
+    opacity 160ms ease-out,
+    background-color 160ms ease-out,
+    border-color 160ms ease-out;
+}
+button:active { transform: scale(0.97); }
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+  }
+}
+
 /* No dark-mode flip: warm storefront stays warm. */

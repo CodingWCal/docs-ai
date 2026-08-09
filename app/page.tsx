@@ -1,3 +1,5 @@
+import Link from "next/link";
+
 export default function Home() {
   return (
     <main className="mx-auto flex min-h-screen w-full max-w-[1120px] flex-col px-6 py-16">
@@ -6,18 +8,18 @@ export default function Home() {
           Docs<span className="text-accent">AI</span>
         </span>
         <nav className="flex items-center gap-6 text-sm text-muted">
-          <a href="/d/demo" className="hover:text-ink">
+          <Link href="/d/demo" className="hover:text-ink">
             Live demo
-          </a>
+          </Link>
           <a href="/login" className="hover:text-ink">
             Log in
           </a>
-          <a
+          <Link
             href="/signup"
             className="rounded-full bg-accent px-5 py-2 font-medium text-white hover:opacity-90"
           >
             Get started
-          </a>
+          </Link>
         </nav>
       </header>
 
@@ -36,18 +38,18 @@ export default function Home() {
           price. Works with zero API keys.
         </p>
         <div className="mt-9 flex flex-wrap gap-4">
-          <a
+          <Link
             href="/signup"
             className="rounded-full bg-accent px-7 py-3.5 font-medium text-white hover:opacity-90"
           >
-            Create your assistant — free
-          </a>
-          <a
+            Get started free
+          </Link>
+          <Link
             href="/d/demo"
             className="rounded-full border border-border px-7 py-3.5 font-medium hover:bg-surface"
           >
             See a live demo →
-          </a>
+          </Link>
         </div>
         <div className="mt-20 grid max-w-3xl grid-cols-3 gap-4">
           {[

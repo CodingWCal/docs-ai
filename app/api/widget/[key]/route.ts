@@ -43,7 +43,9 @@ const WIDGET_JS = `(function () {
     ".ds-msg.sources a{color:" + ACCENT + ";text-decoration:underline;margin-right:8px}",
     ".ds-form{display:flex;gap:6px;border-top:1px solid rgba(32,36,44,.1);padding:10px}",
     ".ds-form input{flex:1;border:1px solid rgba(32,36,44,.18);border-radius:999px;padding:8px 12px;font-size:14px;outline:none;font-family:inherit}",
-    ".ds-form button{background:" + ACCENT + ";color:#fff;border:0;border-radius:999px;padding:8px 14px;font-weight:600;cursor:pointer;font-family:inherit}"
+    ".ds-form button{background:" + ACCENT + ";color:#fff;border:0;border-radius:999px;padding:8px 14px;font-weight:600;cursor:pointer;font-family:inherit;transition:transform 160ms ease-out}",
+    ".ds-form button:active,#ds-chat-open:active{transform:scale(0.97)}",
+    "@media (prefers-reduced-motion: reduce){.ds-form button,#ds-chat-open{transition-duration:0.01ms}}"
   ].join(" ");
   (document.head || document.documentElement).appendChild(style);
 
@@ -60,6 +62,7 @@ const WIDGET_JS = `(function () {
   var body = chat.querySelector(".ds-body");
   var form = chat.querySelector(".ds-form");
   var input = chat.querySelector("input");
+  var btn = form.querySelector("button");
 
   function addMsg(text, cls) {
     var m = el("div", { class: "ds-msg " + cls }, text);
@@ -76,6 +79,7 @@ const WIDGET_JS = `(function () {
     input.value = "";
     addMsg(q, "user");
     var wait = addMsg("...", "bot");
+    btn.disabled = true;
     fetch(BASE + "/api/ask", {
       method: "POST",
       headers: { "content-type": "application/json" },
@@ -97,10 +101,14 @@ const WIDGET_JS = `(function () {
           body.appendChild(wrap);
           body.scrollTop = body.scrollHeight;
         }
+        btn.disabled = false;
+        input.focus();
       })
       .catch(function () {
         wait.remove();
         addMsg("Sorry, I could not reach the assistant right now. Try again in a moment.", "bot");
+        btn.disabled = false;
+        input.focus();
       });
   }
 

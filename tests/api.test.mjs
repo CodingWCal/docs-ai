@@ -48,7 +48,7 @@ function spinUpServer() {
     {
       cwd: root,
       stdio: ["ignore", "pipe", "pipe"],
-      env: { ...process.env },
+      env: { ...process.env, SEED_TOKEN: "test-seed-token" },
     },
   );
   server.stdout?.on("data", () => {});
@@ -421,4 +421,79 @@ test("widget: ask endpoint answers cross-origin preflight + CORS headers", async
   assert.equal(ask.headers.get("access-control-allow-origin"), "*");
   const body = await ask.json();
   assert.match(body.answer, /seven in the morning/i);
+});
+
+test("demo: public demo page serves the widget for a known slug", async () => {
+  const cookie = await newOwner();
+  const assistant = await createAssistant(cookie, "Bluebird", SITE);
+
+  const res = await fetch(`${BASE}/d/${assistant.slug}`);
+  assert.equal(res.status, 200);
+  const html = await res.text();
+  assert.ok(html.includes(`/api/widget/${assistant.embed_key}.js`), "demo page must embed the widget script");
+
+  const missing = await fetch(`${BASE}/d/does-not-exist`);
+  assert.equal(missing.status, 404);
+});
+
+test("activity: answered counts and recent questions for the owner", async () => {
+  const cookie = await newOwner();
+  const assistant = await createAssistant(cookie, "Bluebird", SITE);
+  await fetch(`${BASE}/api/crawl`, {
+    method: "POST",
+    headers: { "content-type": "application/json", cookie },
+    body: JSON.stringify({ assistantId: assistant.id }),
+  });
+  await fetch(`${BASE}/api/ask`, {
+    method: "POST",
+    headers: { "content-type": "application/json", cookie },
+    body: JSON.stringify({ assistantId: assistant.id, question: "How much does it cost?" }),
+  });
+
+  const res = await fetch(`${BASE}/api/activity?assistant_id=${assistant.id}`, { headers: { cookie } });
+  assert.equal(res.status, 200);
+  const body = await res.json();
+  assert.ok(body.total >= 1);
+  assert.ok(body.answered >= 1);
+  assert.ok(body.unique >= 1);
+  assert.ok(Array.isArray(body.recent));
+
+  const noAuth = await fetch(`${BASE}/api/activity?assistant_id=${assistant.id}`);
+  assert.equal(noAuth.status, 401);
+
+  const other = await newOwner();
+  const foreign = await fetch(`${BASE}/api/activity?assistant_id=${assistant.id}`, { headers: { cookie: other } });
+  assert.equal(foreign.status, 404);
+});
+
+test("demo: seed endpoint provisions the public /d/demo (token-gated)", async () => {
+  const bad = await fetch(`${BASE}/api/seed-demo`, {
+    method: "POST",
+    headers: { "content-type": "application/json", "x-seed-token": "wrong" },
+    body: JSON.stringify({ site_url: SITE }),
+  });
+  assert.equal(bad.status, 403);
+
+  const ok = await fetch(`${BASE}/api/seed-demo`, {
+    method: "POST",
+    headers: { "content-type": "application/json", "x-seed-token": "test-seed-token" },
+    body: JSON.stringify({ site_url: SITE }),
+  });
+  assert.equal(ok.status, 200);
+  const body = await ok.json();
+  assert.equal(body.demo_url, "/d/demo");
+  assert.ok(body.chunks >= 4);
+
+  // Idempotent second run (same slug, no duplicate rows breaking uniqueness).
+  const again = await fetch(`${BASE}/api/seed-demo`, {
+    method: "POST",
+    headers: { "content-type": "application/json", "x-seed-token": "test-seed-token" },
+    body: JSON.stringify({ site_url: SITE }),
+  });
+  assert.equal(again.status, 200);
+
+  const demo = await fetch(`${BASE}/d/demo`);
+  assert.equal(demo.status, 200);
+  const html = await demo.text();
+  assert.ok(html.includes("/api/widget/"), "demo page must embed the widget");
 });
