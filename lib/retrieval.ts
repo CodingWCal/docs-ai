@@ -124,8 +124,20 @@ export function answerFor(question: string, chunks: SourceChunk[]): {
   const sources: { url: string; snippet: string }[] = [];
 
   if (top && top.score > 0) {
-    chosen = top.chunk;
     sources.push(...ranked.slice(0, 3).map((r) => ({ url: r.chunk.url, snippet: r.chunk.text.slice(0, 160) })));
+    // The top chunk may only contain FAQ bullets/questions (filtered below);
+    // walk down the ranking until a chunk yields an actual answer.
+    const q = tokenize(question);
+    for (const rankedChunk of ranked) {
+      if (rankedChunk.score <= 0) break;
+      const sentences = sentenceSplit(rankedChunk.chunk.text);
+      const parts = sentences.filter((s) => scoreSentence(q, s) > 0);
+      if (parts.some((s) => !echoesQuestion(question, s) && !isFaqBullet(s))) {
+        chosen = rankedChunk.chunk;
+        break;
+      }
+    }
+    if (!chosen) chosen = top.chunk;
   } else {
     const overlap = rankByOverlap(question, chunks);
     const best = overlap.find((o) => o.score > 0);
