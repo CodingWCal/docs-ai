@@ -2,6 +2,7 @@ import { redirect } from "next/navigation";
 import Link from "next/link";
 import { getSession } from "@/lib/session";
 import { all } from "@/lib/db";
+import AssistantActions from "@/components/assistant-actions";
 
 interface AssistantRow {
   id: string;
@@ -61,12 +62,10 @@ export default async function WorkspacePage({
             a.embed_key
           }.js" async defer></script>`}
         </pre>
-        <p className="text-xs text-muted">
-          Status:{" "}
-          {a.status === "ready"
-            ? "ready — widget answering"
-            : "indexing in progress (finishes in ~30s)"}
-        </p>
+      </section>
+
+      <section className="card mt-6 flex flex-col gap-4 p-5">
+        <AssistantActions assistantId={a.id} initialStatus={a.status} />
       </section>
     </main>
   );

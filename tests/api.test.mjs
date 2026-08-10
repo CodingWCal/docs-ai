@@ -472,6 +472,21 @@ test("widget: ask endpoint answers cross-origin preflight + CORS headers", async
   assert.match(body.answer, /seven in the morning/i);
 });
 
+test("workspace: page shows index + test controls for pending assistants", async () => {
+  const cookie = await newOwner();
+  const assistant = await createAssistant(cookie, "Bluebird", SITE);
+
+  const res = await fetch(`${BASE}/app/${assistant.id}`, { headers: { cookie } });
+  assert.equal(res.status, 200);
+  const html = await res.text();
+  assert.ok(html.includes("Index site"), "pending assistant must offer an index button");
+  assert.ok(html.includes("Test a question"), "workspace must offer a test question box");
+  assert.ok(!html.includes("indexing in progress"), "no more fake 'indexing' text for pending state");
+
+  const noAuth = await fetch(`${BASE}/app/${assistant.id}`, { redirect: "manual" });
+  assert.ok([302, 307].includes(noAuth.status), "unauthenticated workspace visits must redirect to login");
+});
+
 test("demo: public demo page serves the widget for a known slug", async () => {
   const cookie = await newOwner();
   const assistant = await createAssistant(cookie, "Bluebird", SITE);
