@@ -112,11 +112,24 @@ const WIDGET_JS = `(function () {
       });
   }
 
+  function openChat() {
+    chat.style.display = "flex";
+    openBtn.style.display = "none";
+    input.focus();
+  }
+
   form.addEventListener("submit", function (e) { e.preventDefault(); submit(); });
-  openBtn.addEventListener("click", function () { chat.style.display = "flex"; openBtn.style.display = "none"; input.focus(); });
+  openBtn.addEventListener("click", openChat);
   chat.querySelector(".ds-head button").addEventListener("click", function () {
     chat.style.display = "none";
     openBtn.style.display = "block";
+  });
+  window.addEventListener("docsai-ask", function (ev) {
+    var q = ev && ev.detail && typeof ev.detail.question === "string" ? ev.detail.question.trim() : "";
+    if (!q) return;
+    openChat();
+    input.value = q;
+    submit();
   });
 })();`;
 

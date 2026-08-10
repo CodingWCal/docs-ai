@@ -1,73 +1,74 @@
-import Link from "next/link";
+import { DemoSiteHeader, DemoSiteFooter } from "../_nav";
 
-export default function Menu() {
+const DRINKS = [
+  ["Filter coffee", "$3.00", "Single origin, brewed to order, served 12oz. Free refill on the house blend before 10 AM for dine-in guests."],
+  ["Espresso", "$2.75", "Double shot basis — our house blend “Sage Attitude”, 60% Brazil, 40% Ethiopia."],
+  ["Flat white", "$5.00 (12oz) / $5.50 (16oz)", "Double ristretto with silky microfoam, ratio around 1:1.5. Our most ordered drink."],
+  ["Latte", "$4.75", "Double espresso with steamed milk; oat milk adds $0.75, almond milk adds $0.50."],
+  ["Cappuccino", "$4.75", "Double espresso, thick foam — 1:1:1 in the traditional style."],
+  ["Mocha", "$5.25", "House chocolate ganache, espresso, steamed milk, whipped cream on request."],
+  ["Cold brew", "$5.00", "Steeped 18 hours, served over ice; creamy version adds $0.75. 100% vegan as served."],
+  ["Chai latte", "$4.50", "Spiced chai concentrate (cardamom, ginger, cinnamon), steamed milk."],
+  ["Matcha latte", "$5.25", "Ceremonial-grade matcha whisked to order."],
+  ["Hot chocolate", "$4.25 (kids $3.00)", "60% dark chocolate, topped with marshmallow or cream."],
+  ["Fresh orange juice", "$4.00", "Pressed each morning, 250ml glass."],
+] as const;
+
+const FOOD = [
+  ["Sourdough loaf", "$5.50", "Whole loaf, baked at 4 AM, 72-hour fermentation, stone-milled flour from Maine Grains."],
+  ["Croissant", "$3.25", "Butter croissant, laminated in-house daily; almond croissant $4.00."],
+  ["Bagel", "$3.00", "Plain, sesame, or everything — toasted on request, served with whipped butter."],
+  ["Breakfast sandwich", "$8.50", "Egg, aged cheddar, sage butter on our sourdough. Served until the kitchen closes (30 min before café close)."],
+  ["Grilled cheese", "$9.00", "Three cheeses (aged cheddar, gruyère, mozzarella) on sourdough; bowl of heirloom tomato soup adds $2.00."],
+  ["Hummus & vegetable toast", "$7.50", "Roast vegetables, whipped lemon hummus, seeds on seeded sourdough. 100% vegan."],
+  ["Vegan chocolate cake", "$6.00 (slice)", "Molten-centered, cocoa-forward, dairy and egg free — our most asked-about dessert."],
+  ["Banana bread", "$4.25", "Gluten-free banana bread, baked daily, toasted on request."],
+] as const;
+
+export default function MenuPage() {
   return (
     <main className="mx-auto flex min-h-screen w-full max-w-[880px] flex-col px-6 py-14">
-      <header className="flex items-center justify-between border-b border-[var(--border)] pb-6">
-        <span className="font-display text-2xl font-bold tracking-tight">
-          <Link href="/demo-site">Cedar &amp; Sage</Link>
-        </span>
-        <nav className="flex gap-6 text-sm text-muted">
-          <Link href="/demo-site" className="hover:text-ink">
-            Home
-          </Link>
-          <Link href="/demo-site/pricing" className="hover:text-ink">
-            Pricing
-          </Link>
-        </nav>
-      </header>
-
-      <section className="py-16">
-        <p className="mb-4 text-sm font-semibold uppercase tracking-[0.16em] text-accent">
-          Menu
+      <DemoSiteHeader title="Menu & prices" />
+      <section className="py-10">
+        <p className="text-sm text-muted">
+          All breads and pastries are baked in-house starting at 4:00 AM. Milk,
+          oat, and almond options are always available — oat milk adds $0.75 to
+          a drink, almond adds $0.50. Everything on the menu is served all day,
+          not just at breakfast.
         </p>
-        <h1 className="font-display text-4xl font-semibold tracking-tight">
-          What we serve
-        </h1>
-
-        <div className="mt-10 grid gap-8 sm:grid-cols-2">
-          <div>
-            <h2 className="font-display text-xl font-semibold">Coffee</h2>
-            <ul className="mt-4 flex flex-col gap-2 text-sm">
-              <li className="flex justify-between border-b border-[var(--border)] py-2">
-                <span>Drip coffee</span><span>$3</span>
-              </li>
-              <li className="flex justify-between border-b border-[var(--border)] py-2">
-                <span>Flat white</span><span>$5</span>
-              </li>
-              <li className="flex justify-between border-b border-[var(--border)] py-2">
-                <span>Cortado</span><span>$5</span>
-              </li>
-              <li className="flex justify-between border-b border-[var(--border)] py-2">
-                <span>House latte</span><span>$6</span>
-              </li>
-            </ul>
-          </div>
-          <div>
-            <h2 className="font-display text-xl font-semibold">Kitchen</h2>
-            <ul className="mt-4 flex flex-col gap-2 text-sm">
-              <li className="flex justify-between border-b border-[var(--border)] py-2">
-                <span>Avocado toast</span><span>$9</span>
-              </li>
-              <li className="flex justify-between border-b border-[var(--border)] py-2">
-                <span>Berry scone</span><span>$4</span>
-              </li>
-              <li className="flex justify-between border-b border-[var(--border)] py-2">
-                <span>Vegan chocolate cake</span><span>$6</span>
-              </li>
-              <li className="flex justify-between border-b border-[var(--border)] py-2">
-                <span>Sourdough loaf (to go)</span><span>$8</span>
-              </li>
-            </ul>
-          </div>
-        </div>
-
-        <p className="mt-10 max-w-xl text-sm text-muted">
-          All pastries are baked in-house before seven in the morning. We
-          compost every peel, and the flat white comes with oat milk at no
-          extra charge.
+        <h2 className="font-display mt-10 text-2xl font-semibold">Drinks</h2>
+        <table className="mt-4 w-full text-left text-sm">
+          <tbody>
+            {DRINKS.map(([name, price, note]) => (
+              <tr key={name} className="border-b border-(--border)">
+                <td className="py-3 pr-4 align-top font-medium">{name}</td>
+                <td className="py-3 pr-4 align-top whitespace-nowrap text-muted">{price}</td>
+                <td className="py-3 align-top text-muted">{note}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+        <h2 className="font-display mt-12 text-2xl font-semibold">Food</h2>
+        <table className="mt-4 w-full text-left text-sm">
+          <tbody>
+            {FOOD.map(([name, price, note]) => (
+              <tr key={name} className="border-b border-(--border)">
+                <td className="py-3 pr-4 align-top font-medium">{name}</td>
+                <td className="py-3 pr-4 align-top whitespace-nowrap text-muted">{price}</td>
+                <td className="py-3 align-top text-muted">{note}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+        <p className="mt-8 text-sm text-muted">
+          Dietary notes: the vegan chocolate cake, hummus &amp; vegetable
+          toast, and cold brew are fully vegan. The banana bread is gluten-free.
+          All other breads and pastries contain gluten, dairy, and eggs. Tell
+          us about allergies at the counter — we keep prep areas separate but
+          the kitchen is not certified allergen-free.
         </p>
       </section>
+      <DemoSiteFooter />
     </main>
   );
 }

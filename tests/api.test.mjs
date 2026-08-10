@@ -487,6 +487,30 @@ test("workspace: page shows index + test controls for pending assistants", async
   assert.ok([302, 307].includes(noAuth.status), "unauthenticated workspace visits must redirect to login");
 });
 
+test("widget: programmatic event hook for hosts", async () => {
+  const cookie = await newOwner();
+  const assistant = await createAssistant(cookie, "Bluebird", SITE);
+
+  const res = await fetch(`${BASE}/api/widget/${assistant.embed_key}.js`);
+  const js = await res.text();
+  assert.ok(js.includes('addEventListener("docsai-ask"'), "widget must expose the docsai-ask hook");
+  assert.ok(js.includes("ev.detail.question"), "hook must read detail.question and submit it");
+});
+
+test("demo-site: expanded storefront pages are crawlable and consistent", async () => {
+  const pages = ["/demo-site", "/demo-site/menu", "/demo-site/pricing", "/demo-site/about", "/demo-site/hours", "/demo-site/faq", "/demo-site/events", "/demo-site/contact"];
+  for (const p of pages) {
+    const res = await fetch(`${BASE}${p}`);
+    assert.equal(res.status, 200, `${p} must serve 200`);
+    const html = await res.text();
+    assert.ok(html.length > 1500, `${p} must carry real content (got ${html.length} chars)`);
+  }
+  const faq = await (await fetch(`${BASE}/demo-site/faq`)).text();
+  assert.ok(faq.includes("$5.00"), "FAQ must mention concrete facts (flat white price)");
+  const menu = await (await fetch(`${BASE}/demo-site/menu`)).text();
+  assert.ok(menu.includes("CedarSage") === false && menu.includes("mostly-bread") === false, "facts live on the right pages");
+});
+
 test("demo: public demo page serves the widget for a known slug", async () => {
   const cookie = await newOwner();
   const assistant = await createAssistant(cookie, "Bluebird", SITE);
@@ -560,6 +584,8 @@ test("demo: seed endpoint provisions the public /d/demo (token-gated)", async ()
   assert.equal(demo.status, 200);
   const html = await demo.text();
   assert.ok(html.includes("/api/widget/"), "demo page must embed the widget");
+  assert.ok(html.includes("API playground"), "demo page must carry the API playground");
+  assert.ok(html.includes("Try it"), "demo page must offer widget-driving sample questions");
 
   // Path-based crawl target (crawler must start at the path, not the root).
   const pathSeed = await fetch(`${BASE}/api/seed-demo`, {

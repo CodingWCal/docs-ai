@@ -1,59 +1,68 @@
-import Link from "next/link";
+import { DemoSiteHeader, DemoSiteFooter } from "../_nav";
 
-export default function Pricing() {
-  const rows = [
-    ["Espresso drinks", "from $5"],
-    ["Pour over", "$7"],
-    ["Pastry with any coffee", "add $3"],
-    ["Takeaway bread", "from $8"],
-    ["Sunday brunch board", "$18"],
-  ] as const;
+const CATERING = [
+  ["Pastry box", "$42.00", "A dozen assorted: croissants, almond croissants, and morning buns. Feeds a meeting room."],
+  ["Sandwich platter", "$65.00", "Eight grilled cheese halves and eight breakfast sandwich halves, served warm, serves 8–10."],
+  ["Coffee urn", "$35.00", "Brewed filter coffee for about fifteen cups, brought to your door."],
+  ["Vegan chocolate cake", "$48.00", "Whole cake, serves 12. Dairy and egg free."],
+  ["Sourdough bundle", "$38.00", "Four whole loaves, bagged same morning with a note on when to toast them."],
+] as const;
 
+export default function PricingPage() {
   return (
     <main className="mx-auto flex min-h-screen w-full max-w-[880px] flex-col px-6 py-14">
-      <header className="flex items-center justify-between border-b border-[var(--border)] pb-6">
-        <span className="font-display text-2xl font-bold tracking-tight">
-          <Link href="/demo-site">Cedar &amp; Sage</Link>
-        </span>
-        <nav className="flex gap-6 text-sm text-muted">
-          <Link href="/demo-site" className="hover:text-ink">
-            Home
-          </Link>
-          <Link href="/demo-site/menu" className="hover:text-ink">
-            Menu
-          </Link>
-        </nav>
-      </header>
-
-      <section className="py-16">
-        <p className="mb-4 text-sm font-semibold uppercase tracking-[0.16em] text-accent">
-          Pricing
+      <DemoSiteHeader title="Catering, loyalty & gift cards" />
+      <section className="py-10">
+        <h2 className="font-display text-2xl font-semibold">Catering</h2>
+        <p className="mt-2 text-sm text-muted">
+          We deliver within 2 miles of 12 Beacon Street for free, and further
+          for $15. Ordering requires at least 48 hours notice and a $75
+          minimum. Email hello@bread.and.sage with “CATERING” in the subject or
+          call (617) 555-0142 before 5:00 PM on weekdays. We can usually
+          accommodate next-day orders for pastry boxes if we hear from you
+          before noon.
         </p>
-        <h1 className="font-display max-w-xl text-4xl font-semibold tracking-tight">
-          No surprises at the register, ever.
-        </h1>
-        <p className="mt-5 max-w-xl text-lg text-muted">
-          We keep our prices simple and post them everywhere, because the
-          answer to “how much?” should never be a guess.
+        <table className="mt-4 w-full text-left text-sm">
+          <tbody>
+            {CATERING.map(([name, price, note]) => (
+              <tr key={name} className="border-b border-(--border)">
+                <td className="py-3 pr-4 align-top font-medium">{name}</td>
+                <td className="py-3 pr-4 align-top whitespace-nowrap text-muted">{price}</td>
+                <td className="py-3 align-top text-muted">{note}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+
+        <h2 className="font-display mt-12 text-2xl font-semibold">Loyalty card</h2>
+        <p className="mt-2 text-sm text-muted">
+          Ask for a loyalty card at the counter. Every drink punches one stamp;
+          when you fill ten stamps, your next drink up to $6.00 is free.
+          Cards never expire and can be shared within a household. We also
+          count oat, almond, and decaf drinks — every paid drink earns a
+          stamp.
         </p>
 
-        <ul className="mt-10 max-w-xl">
-          {rows.map(([label, price]) => (
-            <li
-              key={label}
-              className="flex justify-between border-b border-[var(--border)] py-3 text-sm"
-            >
-              <span>{label}</span>
-              <span className="font-mono">{price}</span>
-            </li>
-          ))}
-        </ul>
+        <h2 className="font-display mt-12 text-2xl font-semibold">Gift cards</h2>
+        <p className="mt-2 text-sm text-muted">
+          Gift cards come in physical paper or digital form, from $5 to $100,
+          and never expire. Digital cards are emailed instantly with a QR
+          code. Unused cards can be refunded within 30 days of purchase; after
+          that they stay valid forever but are non-refundable.
+        </p>
 
-        <p className="mt-8 max-w-xl text-sm text-muted">
-          We accept cards and cash. Tipping a baker is allowed. For large
-          orders please email us before noon one day ahead.
+        <h2 className="font-display mt-12 text-2xl font-semibold">Private hire</h2>
+        <p className="mt-2 text-sm text-muted">
+          The whole café is available for private events on Monday evenings —
+          we host everything from birthday parties to offsite kickoffs. It is
+          $350 per hour with a two-hour minimum, and that includes a barista,
+          the space, tables for up to forty guests, and our standard menu. For
+          birthday cakes and catering on top, see the catering list above and
+          mention it in your booking email. Book at least ten days ahead;
+          Monday nights are usually free.
         </p>
       </section>
+      <DemoSiteFooter />
     </main>
   );
 }

@@ -1,6 +1,7 @@
 import { notFound } from "next/navigation";
 import Link from "next/link";
 import { one } from "@/lib/db";
+import DemoPlayground from "@/components/demo-playground";
 
 export const dynamic = "force-dynamic";
 
@@ -53,6 +54,9 @@ export default async function DemoPage({
           Indexed from {assistant.site_url}
         </p>
       </section>
+
+      <DemoPlayground embedKey={assistant.embed_key} />
+
       <script src={`/api/widget/${assistant.embed_key}.js`} async />
     </main>
   );
