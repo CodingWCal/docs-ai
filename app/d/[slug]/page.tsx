@@ -57,6 +57,48 @@ export default async function DemoPage({
 
       <DemoPlayground embedKey={assistant.embed_key} />
 
+      <section className="mt-16">
+        <div className="flex flex-wrap items-end justify-between gap-3">
+          <div>
+            <h2 className="font-display text-xl font-semibold">
+              Browse what it reads
+            </h2>
+            <p className="mt-1 text-sm text-muted">
+              This is the site the widget was indexed from. Ask the bubble
+              about anything you see here.
+            </p>
+          </div>
+          {slug === "demo" && (
+            <div className="flex flex-wrap gap-2">
+              {[
+                ["Menu", "/demo-site/menu"],
+                ["Pricing", "/demo-site/pricing"],
+                ["Hours", "/demo-site/hours"],
+                ["FAQ", "/demo-site/faq"],
+                ["Events", "/demo-site/events"],
+                ["About", "/demo-site/about"],
+                ["Contact", "/demo-site/contact"],
+              ].map(([label, href]) => (
+                <a
+                  key={href}
+                  href={href}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="rounded-full border border-border px-4 py-1.5 text-sm hover:bg-surface"
+                >
+                  {label}
+                </a>
+              ))}
+            </div>
+          )}
+        </div>
+        <iframe
+          src={assistant.site_url}
+          title="Indexed site"
+          className="mt-4 h-[560px] w-full rounded-xl border border-border bg-surface"
+        />
+      </section>
+
       <script src={`/api/widget/${assistant.embed_key}.js`} async />
     </main>
   );
