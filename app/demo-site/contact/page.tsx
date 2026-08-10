@@ -18,8 +18,8 @@ export default function ContactPage() {
         <div>
           <h2 className="font-display text-xl font-semibold text-ink">Contact</h2>
           <p className="mt-2">
-            Email hello@bread.and.sage — for catering use “CATERING” in the
-            subject, for private hire use “PRIVATE”. Phone (617) 555-0142,
+            Email hello@bread.and.sage. Use “CATERING” in the subject for
+            catering, “PRIVATE” for private hire. Phone (617) 555-0142,
             answered during café hours. We reply to email within one business
             day.
           </p>
@@ -27,8 +27,8 @@ export default function ContactPage() {
         <div>
           <h2 className="font-display text-xl font-semibold text-ink">Getting here</h2>
           <p className="mt-2">
-            Metered street parking on Beacon Street and the surrounding block
-            (free on Sundays). Beacon Garage at 25 Beacon Street is a
+            Metered street parking on Beacon Street and the surrounding
+            block, free on Sundays. Beacon Garage at 25 Beacon Street is a
             two-minute walk and costs $3/hour for the first two hours. A
             Bluebikes station sits at the corner of Beacon and Bowdoin, and
             Government Center station (Green Line) is the closest T stop.
@@ -38,7 +38,7 @@ export default function ContactPage() {
           <h2 className="font-display text-xl font-semibold text-ink">Accessibility</h2>
           <p className="mt-2">
             Step-free entrance on the Bowdoin Street side, accessible
-            bathroom, and an accessible table by the window — ask at the
+            bathroom, and an accessible table by the window. Ask at the
             counter and we will have it ready.
           </p>
         </div>
