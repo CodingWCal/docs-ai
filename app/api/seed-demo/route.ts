@@ -96,8 +96,8 @@ export async function POST(req: NextRequest) {
     }
   }
   await db().execute({
-    sql: "UPDATE assistants SET status = 'ready', name = 'DocsAI Demo' WHERE id = ?",
-    args: [assistant.id],
+    sql: "UPDATE assistants SET status = 'ready', name = 'DocsAI Demo', site_url = ? WHERE id = ?",
+    args: [crawlTarget, assistant.id],
   });
 
   return NextResponse.json({
