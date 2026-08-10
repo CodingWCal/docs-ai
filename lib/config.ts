@@ -11,6 +11,19 @@ function required(name: string, fallback?: string): string {
   return v;
 }
 
+/**
+ * Windows tooling has historically injected trailing newlines into Vercel env
+ * values via stdin pipes ("\r\n" literals or real CRLF), which corrupt
+ * credentials at the byte level. Normalize against that class of bug.
+ */
+function clean(v: string | undefined): string {
+  return (v ?? "")
+    .replace(/\\r\\n?$/, "")
+    .replace(/\\n$/, "")
+    .replace(/\r?\n$/, "")
+    .trim();
+}
+
 export const config = {
   dbUrl: required("DATABASE_URL"),
   dbToken: required("DATABASE_AUTH_TOKEN"),
@@ -24,9 +37,9 @@ export const config = {
   retentionDays: Number(process.env.DATABASE_RETENTION_DAYS ?? 30),
   dailyChatCap: Number(process.env.CUSTOMER_CHAT_DAILY_CAP ?? 20),
   maxAnswerTokens: Number(process.env.MAX_ANSWER_TOKENS ?? 400),
-  openaiKey: process.env.OPENAI_API_KEY ?? "",
-  googleClientId: process.env.GOOGLE_CLIENT_ID ?? "",
-  googleClientSecret: process.env.GOOGLE_CLIENT_SECRET ?? "",
+  openaiKey: (process.env.OPENAI_API_KEY ?? "").trim(),
+  googleClientId: clean(process.env.GOOGLE_CLIENT_ID),
+  googleClientSecret: clean(process.env.GOOGLE_CLIENT_SECRET),
 };
 
 export const isProd = process.env.NODE_ENV === "production";
