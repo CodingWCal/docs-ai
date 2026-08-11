@@ -9,15 +9,36 @@ import { test, before, after } from "node:test";
 import assert from "node:assert/strict";
 import { spawn, execSync } from "node:child_process";
 import { createServer } from "node:http";
-import { readFileSync } from "node:fs";
+import { readFileSync, mkdtempSync, rmSync } from "node:fs";
 import { join, resolve } from "node:path";
+import { tmpdir } from "node:os";
+import { createClient } from "@libsql/client";
 
 const PORT = 3017;
 const FIXTURE_PORT = 3020;
 const BASE = `http://127.0.0.1:${PORT}`;
 const SITE = `http://127.0.0.1:${FIXTURE_PORT}`;
 
+const root = resolve(join(import.meta.dirname, ".."));
 const fixtureRoot = resolve(join(import.meta.dirname, "fixtures", "site"));
+
+// Isolated throwaway DB — the suite must never touch a real (prod) database.
+const TEST_DB_DIR = mkdtempSync(join(tmpdir(), "docsai-test-"));
+const TEST_DB_URL = "file:" + join(TEST_DB_DIR, "test.db").replace(/\\/g, "/");
+
+/** Apply schema.sql to the throwaway DB (mirrors lib/db.ts migrate()). */
+async function bootstrapTestDb() {
+  const client = createClient({ url: TEST_DB_URL, authToken: "test-token" });
+  const sql = readFileSync(join(root, "schema.sql"), "utf-8");
+  const statements = sql
+    .split(/;\s*(?=--|CREATE|ALTER)/g)
+    .map((s) => s.replace(/^--.*$/gm, "").trim())
+    .filter((s) => /^(CREATE|ALTER|INSERT|DROP)\b/i.test(s));
+  for (const stmt of statements) {
+    await client.execute(stmt);
+  }
+  await client.close();
+}
 
 let server;
 let fixtureServer;
@@ -41,7 +62,6 @@ function spinUpFixtureServer() {
 }
 
 function spinUpServer() {
-  const root = join(import.meta.dirname, "..");
   server = spawn(
     process.execPath,
     [join(root, "node_modules", "next", "dist", "bin", "next"), "dev", "--port", String(PORT)],
@@ -50,6 +70,10 @@ function spinUpServer() {
       stdio: ["ignore", "pipe", "pipe"],
       env: {
         ...process.env,
+        DATABASE_URL: TEST_DB_URL,
+        DATABASE_AUTH_TOKEN: "test-token",
+        SESSION_SECRET: "test-session-secret",
+        LUDWITT_API_KEY: "test-ludwitt-key",
         SEED_TOKEN: "test-seed-token",
         GOOGLE_CLIENT_ID: "test-client-id",
         GOOGLE_CLIENT_SECRET: "test-client-secret",
@@ -81,6 +105,7 @@ function cookieFrom(res) {
 
 before(async () => {
   await spinUpFixtureServer();
+  await bootstrapTestDb();
   spinUpServer();
   await waitForReady();
 });
@@ -97,6 +122,11 @@ after(() => {
     } catch {
       /* port already free */
     }
+  }
+  try {
+    rmSync(TEST_DB_DIR, { recursive: true, force: true });
+  } catch {
+    /* the spawned server may still hold the file briefly */
   }
 });
 
