@@ -4,6 +4,7 @@ import { getSession } from "@/lib/session";
 import { db, all, one } from "@/lib/db";
 import { answerFor, type SourceChunk } from "@/lib/retrieval";
 import { corsHeaders, handleOptions } from "@/lib/cors";
+import { emitEvent } from "@/lib/events";
 
 export const runtime = "nodejs";
 
@@ -75,6 +76,12 @@ export async function POST(req: NextRequest) {
       sources[0]?.url ?? null,
       Date.now(),
     ],
+  });
+
+  void emitEvent({
+    event_name: "assistant_queried",
+    user_id: visitor,
+    properties: { assistant_id: assistant.id, grounded: sources.length > 0 },
   });
 
   return NextResponse.json({ answer, sources }, { headers: corsHeaders() });

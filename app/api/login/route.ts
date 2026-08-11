@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { decodeHash, verifyPassword } from "@/lib/auth";
 import { all } from "@/lib/db";
 import { createSession, setSessionCookie } from "@/lib/session";
+import { emitEvent } from "@/lib/events";
 
 export const runtime = "nodejs";
 
@@ -37,6 +38,11 @@ export async function POST(req: Request) {
 
   const token = await createSession({ ownerId: record.id, email: record.email });
   await setSessionCookie(token);
+
+  void emitEvent({
+    event_name: "session_heartbeat",
+    user_id: record.id,
+  });
 
   return NextResponse.json({ ok: true, ownerId: record.id });
 }

@@ -3,6 +3,7 @@ import { randomUUID } from "node:crypto";
 import { hashPassword, encodeHash, isStrongEnough } from "@/lib/auth";
 import { db, all } from "@/lib/db";
 import { createSession, setSessionCookie } from "@/lib/session";
+import { emitEvent } from "@/lib/events";
 
 export const runtime = "nodejs";
 
@@ -46,6 +47,12 @@ export async function POST(req: Request) {
 
   const token = await createSession({ ownerId, email });
   await setSessionCookie(token);
+
+  void emitEvent({
+    event_name: "session_heartbeat",
+    user_id: ownerId,
+    properties: { signup: true },
+  });
 
   return NextResponse.json({ ok: true, ownerId });
 }

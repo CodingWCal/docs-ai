@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { randomBytes } from "node:crypto";
 import { getSession } from "@/lib/session";
 import { db, all } from "@/lib/db";
+import { emitEvent } from "@/lib/events";
 
 export const runtime = "nodejs";
 
@@ -65,6 +66,12 @@ export async function POST(req: Request) {
   await db().execute({
     sql: "INSERT INTO assistants (id, owner_id, name, slug, site_url, status, embed_key, created_at) VALUES (?, ?, ?, ?, ?, 'pending', ?, ?)",
     args: [id, session.ownerId, name, slug, parsed.href, embedKey, createdAt],
+  });
+
+  void emitEvent({
+    event_name: "assistant_created",
+    user_id: session.ownerId,
+    properties: { assistant_id: id, site_path: parsed.pathname },
   });
 
   return NextResponse.json(

@@ -1,6 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { one } from "@/lib/db";
 import { corsHeaders, handleOptions } from "@/lib/cors";
+import { emitEvent } from "@/lib/events";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -150,6 +151,12 @@ export async function GET(req: NextRequest, ctx: { params: Promise<{ key: string
   if (!assistant) {
     return NextResponse.json({ error: "not found" }, { status: 404, headers: corsHeaders() });
   }
+
+  void emitEvent({
+    event_name: "widget_loaded",
+    user_id: `embed:${key}`,
+    properties: { assistant_id: assistant.id },
+  });
 
   const base = new URL(req.url).origin;
   const js = WIDGET_JS.replace("__KEY__", key).replace("__BASE__", base);
