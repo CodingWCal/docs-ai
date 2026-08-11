@@ -74,7 +74,11 @@ export default function AssistantActions({
           {busy ? "Indexing…" : status === "ready" ? "Re-index site" : "Index site"}
         </button>
       </div>
-      {error && <p className="text-sm text-accent">{error}</p>}
+      {error && (
+        <p aria-live="polite" className="text-sm text-accent">
+          {error}
+        </p>
+      )}
 
       <form onSubmit={ask} className="flex flex-col gap-2">
         <label className="flex flex-col gap-1.5 text-sm">
@@ -96,9 +100,17 @@ export default function AssistantActions({
           >
             {askBusy ? "Asking…" : "Ask"}
           </button>
-          {answer && <span className="text-sm text-ink">{answer}</span>}
+          {answer && (
+            <span aria-live="polite" className="text-sm text-ink">
+              {answer}
+            </span>
+          )}
         </div>
-        {askError && <p className="text-sm text-accent">{askError}</p>}
+        {askError && (
+          <p aria-live="polite" className="text-sm text-accent">
+            {askError}
+          </p>
+        )}
       </form>
     </div>
   );

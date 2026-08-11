@@ -86,14 +86,17 @@ export default function DemoPlayground({
           raw response.
         </p>
         <form onSubmit={askApi} className="mt-4 flex flex-col gap-3">
-          <input
-            type="text"
-            required
-            value={question}
-            onChange={(e) => setQuestion(e.target.value)}
-            placeholder="Ask anything in the indexing…"
-            className="rounded-xl border border-border bg-surface px-4 py-2.5 outline-none focus:border-accent"
-          />
+          <label className="flex flex-col gap-1.5 text-sm">
+            <span className="text-muted">Question</span>
+            <input
+              type="text"
+              required
+              value={question}
+              onChange={(e) => setQuestion(e.target.value)}
+              placeholder="Ask anything in the indexing…"
+              className="rounded-xl border border-border bg-surface px-4 py-2.5 outline-none focus:border-accent"
+            />
+          </label>
           <button
             type="submit"
             disabled={busy}
@@ -102,7 +105,11 @@ export default function DemoPlayground({
             {busy ? "Asking…" : "Send"}
           </button>
         </form>
-        {error && <p className="mt-3 text-sm text-accent">{error}</p>}
+        {error && (
+          <p aria-live="polite" className="mt-3 text-sm text-accent">
+            {error}
+          </p>
+        )}
         {answer && (
           <div className="mt-4">
             <p className="text-sm font-semibold">Answer</p>

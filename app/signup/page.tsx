@@ -94,7 +94,11 @@ export default function SignupPage() {
               className="rounded-xl border border-border bg-surface px-4 py-2.5 outline-none focus:border-accent"
             />
           </label>
-          {error && <p className="text-sm text-accent">{error}</p>}
+          {error && (
+            <p aria-live="polite" className="text-sm text-accent">
+              {error}
+            </p>
+          )}
           <button
             type="submit"
             disabled={busy}

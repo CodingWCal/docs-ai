@@ -31,22 +31,32 @@ export default function AssistantCreate() {
   return (
     <form className="card flex flex-col gap-3 p-5" onSubmit={onSubmit}>
       <h2 className="font-display text-xl font-semibold">New assistant</h2>
-      <input
-        value={name}
-        onChange={(e) => setName(e.target.value)}
-        required
-        placeholder="Business name (e.g., Bluebird Café)"
-        className="rounded-xl border border-border bg-surface px-4 py-2.5 text-sm outline-none focus:border-accent"
-      />
-      <input
-        value={url}
-        onChange={(e) => setUrl(e.target.value)}
-        required
-        type="url"
-        placeholder="https://yourbusiness.com"
-        className="rounded-xl border border-border bg-surface px-4 py-2.5 text-sm outline-none focus:border-accent"
-      />
-      {error && <p className="text-sm text-accent">{error}</p>}
+      <label className="flex flex-col gap-1.5 text-sm">
+        <span className="text-muted">Business name</span>
+        <input
+          value={name}
+          onChange={(e) => setName(e.target.value)}
+          required
+          placeholder="e.g., Bluebird Café"
+          className="rounded-xl border border-border bg-surface px-4 py-2.5 text-sm outline-none focus:border-accent"
+        />
+      </label>
+      <label className="flex flex-col gap-1.5 text-sm">
+        <span className="text-muted">Website URL</span>
+        <input
+          value={url}
+          onChange={(e) => setUrl(e.target.value)}
+          required
+          type="url"
+          placeholder="https://yourbusiness.com"
+          className="rounded-xl border border-border bg-surface px-4 py-2.5 text-sm outline-none focus:border-accent"
+        />
+      </label>
+      {error && (
+        <p aria-live="polite" className="text-sm text-accent">
+          {error}
+        </p>
+      )}
       <button
         type="submit"
         disabled={busy}
