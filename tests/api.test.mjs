@@ -511,6 +511,52 @@ test("demo-site: expanded storefront pages are crawlable and consistent", async 
   assert.ok(menu.includes("CedarSage") === false && menu.includes("mostly-bread") === false, "facts live on the right pages");
 });
 
+test("engine: real storefront questions get grounded answers (retrieval regression)", async () => {
+  const cookie = await newOwner();
+  const assistant = await createAssistant(cookie, "CafeQA", `${BASE}/demo-site`);
+  await fetch(`${BASE}/api/crawl`, {
+    method: "POST",
+    headers: { "content-type": "application/json", cookie },
+    body: JSON.stringify({ assistantId: assistant.id }),
+  });
+
+  async function ask(question) {
+    const res = await fetch(`${BASE}/api/ask`, {
+      method: "POST",
+      headers: { "content-type": "application/json", cookie },
+      body: JSON.stringify({ assistantId: assistant.id, question }),
+    });
+    assert.equal(res.status, 200);
+    return (await res.json()).answer;
+  }
+
+  assert.match(await ask("Do you take reservations?"), /first-come|call ahead|fifteen minutes/i, "reservations");
+  assert.match(await ask("Do you have free WiFi?"), /CedarSage|mostly-bread/i, "wifi");
+  assert.match(await ask("Is the banana bread gluten free?"), /gluten-free|gluten free/i, "gluten");
+  assert.match(await ask("What time do you close on Sunday?"), /6:00 PM/i, "sunday close");
+  assert.match(await ask("How much is a flat white?"), /\$5\.00|five dollars/i, "flat white");
+  assert.match(await ask("Can I book a table for a birthday?"), /birthday|private hire/i, "birthday");
+  assert.match(await ask("Do you cater?"), /\$75|48 hours|2 miles/i, "catering");
+});
+
+test("auth: owners without a usable password hash get 401, not 500", async () => {
+  // demo@docsai.local is created by seed-demo with a placeholder hash
+  // ("seeded:no-login"); Google-only owners have NULL. Both must 401.
+  await fetch(`${BASE}/api/seed-demo`, {
+    method: "POST",
+    headers: { "content-type": "application/json", "x-seed-token": "test-seed-token" },
+    body: JSON.stringify({ site_url: SITE }),
+  });
+  for (const password of ["wrong-password", "anything"]) {
+    const res = await fetch(`${BASE}/api/login`, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ email: "demo@docsai.local", password }),
+    });
+    assert.equal(res.status, 401, "must reject with 401, never 500");
+  }
+});
+
 test("demo: public demo page serves the widget for a known slug", async () => {
   const cookie = await newOwner();
   const assistant = await createAssistant(cookie, "Bluebird", SITE);

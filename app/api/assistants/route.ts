@@ -64,7 +64,7 @@ export async function POST(req: Request) {
 
   await db().execute({
     sql: "INSERT INTO assistants (id, owner_id, name, slug, site_url, status, embed_key, created_at) VALUES (?, ?, ?, ?, ?, 'pending', ?, ?)",
-    args: [id, session.ownerId, name, slug, parsed.origin, embedKey, createdAt],
+    args: [id, session.ownerId, name, slug, parsed.href, embedKey, createdAt],
   });
 
   return NextResponse.json(
@@ -73,7 +73,7 @@ export async function POST(req: Request) {
         id,
         name,
         slug,
-        site_url: parsed.origin,
+        site_url: parsed.href,
         status: "pending",
         embed_key: embedKey,
       },

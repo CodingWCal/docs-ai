@@ -1,9 +1,16 @@
 ﻿/**
  * Retrieval + extractive answering (MVP engine, PRD Phase 3).
- * BM25-lite over chunk text (tokenized); answer = sentences from the top
- * chunk that match question terms (exact or prefix, e.g. monthâ†’monthly).
- * No external LLM â€” mode "template" per schema; `words` column stores the
+ * BM25-lite over chunk text (tokenized); answer = sentence(s) from the top
+ * chunk that match question terms (exact or prefix, e.g. month→monthly).
+ * No external LLM — mode "template" per schema; `words` column stores the
  * normalized text used at index time.
+ *
+ * Ranking additions beyond plain BM25:
+ * - question-list chunks (nav "What people ask" bullets) are penalized hard
+ *   so they stop beating real answer chunks;
+ * - exact consecutive query terms and expected weekdays add small bonuses;
+ * - a chunk whose matched question is directly followed by a declarative
+ *   answer gets a bonus (FAQ row structure).
  */
 
 export const FALLBACK_ANSWER =
@@ -13,6 +20,30 @@ export interface SourceChunk {
   id: string;
   text: string;
   url: string;
+}
+
+const WEEKDAYS = new Set([
+  "monday",
+  "tuesday",
+  "wednesday",
+  "thursday",
+  "friday",
+  "saturday",
+  "sunday",
+]);
+
+/** Query words with no retrieval value; matching them inflates wrong rows. */
+const STOPWORDS = new Set([
+  "how", "what", "when", "where", "why", "which", "who",
+  "do", "does", "did", "is", "are", "was", "were", "be", "been",
+  "can", "could", "would", "should", "will",
+  "a", "an", "the", "of", "for", "to", "in", "on", "at", "by", "with",
+  "you", "your", "we", "our", "they", "their", "it", "its", "this", "that",
+  "these", "those", "me", "my", "i", "or", "and", "not", "no", "so", "if", "as",
+]);
+
+export function queryTokens(query: string): string[] {
+  return tokenize(query).filter((t) => !STOPWORDS.has(t));
 }
 
 export function normalize(text: string): string {
@@ -51,7 +82,7 @@ function termMatch(q: string, t: string): boolean {
 
 /** BM25-lite: idf-weighted term frequency, chunk-length normalization. */
 export function rankChunks(query: string, chunks: SourceChunk[]): Scored[] {
-  const q = tokenize(query);
+  const q = queryTokens(query);
   if (q.length === 0 || chunks.length === 0) return [];
 
   const docs = chunks.map((c) => tokenize(c.text));
@@ -74,13 +105,45 @@ export function rankChunks(query: string, chunks: SourceChunk[]): Scored[] {
       const k = tf.get(t) ?? 0;
       score += (idf * k * 2.2) / (k + 1.2 + 1.2 * (len / avgLen));
     }
+
+    const text = normalize(chunk.text);
+    // Consecutive query terms together in the chunk are strong evidence.
+    for (let j = 0; j < q.length - 1; j++) {
+      if (text.includes(`${q[j]} ${q[j + 1]}`)) score += 1.25;
+    }
+    // A weekday named in the question should land on that day's row.
+    for (const t of q) {
+      if (WEEKDAYS.has(t) && text.includes(t)) score += 1.25;
+    }
+
+    const sentences = sentenceSplit(chunk.text);
+    // Question-list chunks (FAQ nav bullets) must not beat answer chunks.
+    if (sentences.length > 0) {
+      const interrogatives = sentences.filter(
+        (s) => isFaqBullet(s) || s.trim().endsWith("?"),
+      ).length;
+      const ratio = interrogatives / sentences.length;
+      if (ratio > 0.6) score *= 0.3;
+      else if (ratio > 0.4) score *= 0.55;
+      // FAQ row structure: a matched question answered right after it.
+      for (let j = 0; j < sentences.length - 1; j++) {
+        const isQ = isFaqBullet(sentences[j]) || sentences[j].trim().endsWith("?");
+        if (isQ && scoreSentence(q, sentences[j]) > 0 && scoreSentence(q, sentences[j + 1]) > 0) {
+          score += 2.0;
+          break;
+        }
+      }
+    }
+
     return { chunk, score };
   });
 
   return scored.sort((a, b) => b.score - a.score);
 }
 
-/** Naive overlap ranking used when BM25 scores are all zero. */
+/** Naive overlap ranking used when BM25 scores are all zero. Raw tokens
+ * (including stopwords) are fine here — the chunk must merely relate to the
+ * question, and the sentence pick still guards against echoes. */
 function rankByOverlap(query: string, chunks: SourceChunk[]): Scored[] {
   const q = tokenize(query);
   const scored = chunks.map((chunk) => {
@@ -109,9 +172,67 @@ function echoesQuestion(question: string, sentence: string): boolean {
 
 /** FAQ-style bullet ("How much is…?") is a question, not an answer. */
 function isFaqBullet(sentence: string): boolean {
-  return /^[“"]\s*(how|what|where|when|why|do|does|can|could|is|are)\b/i.test(
+  return /^(?:[“"]\s*)?(how|what|where|when|why|do|does|can|could|is|are)\b/i.test(
     sentence.trim(),
   );
+}
+
+/**
+ * Index of the question row whose answer directly follows it: interrogative
+ * with the most query hits (day-specific answers add a bonus), whose
+ * follow-up is a declarative. -1 when no row matches the query well.
+ */
+function findQaRow(q: string[], question: string, sentences: string[]): number {
+  const isQ = (s: string) => isFaqBullet(s) || s.trim().endsWith("?");
+  let bestJ = -1;
+  let bestScore = 0;
+  for (let j = 0; j < sentences.length - 1; j++) {
+    if (!isQ(sentences[j])) continue;
+    const qHits = scoreSentence(q, sentences[j]);
+    if (qHits <= 0) continue;
+    const next = sentences[j + 1];
+    if (isQ(next) || echoesQuestion(question, next)) continue;
+    const nextHits = scoreSentence(q, next);
+    const dayBonus =
+      q.some((t) => WEEKDAYS.has(t)) && tokenize(next).some((t) => WEEKDAYS.has(t))
+        ? 2
+        : 0;
+    const score = qHits + nextHits + dayBonus;
+    if (score > bestScore) {
+      bestScore = score;
+      bestJ = j;
+    }
+  }
+  return bestJ;
+}
+
+/**
+ * Pick answer sentences from a chunk: the declarative that directly follows
+ * a matched question row wins; otherwise the strongest standalone
+ * declarative. Question-heavy chunks need multi-term evidence, so a stray
+ * "you" from another row cannot beat the row that actually answers.
+ */
+function pickAnswerSentences(
+  q: string[],
+  question: string,
+  text: string,
+): string[] | null {
+  const sentences = sentenceSplit(text);
+  const isQ = (s: string) => isFaqBullet(s) || s.trim().endsWith("?");
+
+  const row = findQaRow(q, question, sentences);
+  if (row >= 0) return [sentences[row + 1]];
+
+  // 2. No matched question row: use the first standalone declarative that
+  // carries a real query term, in reading order. Stopwords were already
+  // removed from the query, so a single genuine hit is trustworthy.
+  const eligible = sentences
+    .map((s, idx) => ({ s, idx, hits: scoreSentence(q, s) }))
+    .filter((e) => e.hits > 0 && !echoesQuestion(question, e.s) && !isQ(e.s));
+  if (eligible.length > 0) {
+    return eligible.sort((a, b) => a.idx - b.idx).map((e) => e.s);
+  }
+  return null;
 }
 
 export function answerFor(question: string, chunks: SourceChunk[]): {
@@ -119,25 +240,22 @@ export function answerFor(question: string, chunks: SourceChunk[]): {
   sources: { url: string; snippet: string }[];
 } {
   const ranked = rankChunks(question, chunks);
-  const top = ranked[0];
+  const q = queryTokens(question);
   let chosen: SourceChunk | null = null;
   const sources: { url: string; snippet: string }[] = [];
+  const top = ranked[0];
 
   if (top && top.score > 0) {
-    sources.push(...ranked.slice(0, 3).map((r) => ({ url: r.chunk.url, snippet: r.chunk.text.slice(0, 160) })));
-    // The top chunk may only contain FAQ bullets/questions (filtered below);
-    // walk down the ranking until a chunk yields an actual answer.
-    const q = tokenize(question);
+    sources.push(
+      ...ranked.slice(0, 3).map((r) => ({ url: r.chunk.url, snippet: r.chunk.text.slice(0, 160) })),
+    );
     for (const rankedChunk of ranked) {
       if (rankedChunk.score <= 0) break;
-      const sentences = sentenceSplit(rankedChunk.chunk.text);
-      const parts = sentences.filter((s) => scoreSentence(q, s) > 0);
-      if (parts.some((s) => !echoesQuestion(question, s) && !isFaqBullet(s))) {
+      if (pickAnswerSentences(q, question, rankedChunk.chunk.text)) {
         chosen = rankedChunk.chunk;
         break;
       }
     }
-    if (!chosen) chosen = top.chunk;
   } else {
     const overlap = rankByOverlap(question, chunks);
     const best = overlap.find((o) => o.score > 0);
@@ -151,21 +269,31 @@ export function answerFor(question: string, chunks: SourceChunk[]): {
     return { answer: FALLBACK_ANSWER, sources: [] };
   }
 
-  const q = tokenize(question);
-  const sentences = sentenceSplit(chosen.text);
-  const parts = sentences
-    .filter((s) => scoreSentence(q, s) > 0)
-    .filter((s) => !echoesQuestion(question, s))
-    .filter((s) => !isFaqBullet(s))
-    .slice(0, 3);
-  if (parts.length === 0) {
-    return { answer: FALLBACK_ANSWER, sources };
+  const parts = pickAnswerSentences(q, question, chosen.text);
+  if (!parts) {
+    // Last resort for vague questions ("How much is it?"): the top related
+    // chunk's first plain declarative, in reading order.
+    const sentences = sentenceSplit(chosen.text);
+    const first = sentences.find(
+      (s) => !echoesQuestion(question, s) && !isFaqBullet(s) && !s.trim().endsWith("?"),
+    );
+    if (!first) return { answer: FALLBACK_ANSWER, sources };
+    const out = { answer: first.slice(0, 420), sources };
+    return out;
   }
-  // Thin answers leave visitors 30%; finish the thought from context.
-  let answered = parts.join(" ");
-  for (const s of sentences) {
-    if (answered.length >= 30 || answered.includes(s)) break;
-    if (s.length > 12) answered += " " + s;
+
+  // Thin answers leave visitors lost; finish the thought with the sentence
+  // that follows the picked one (never jump ahead to unrelated rows).
+  const sentences = sentenceSplit(chosen.text);
+  let answered = parts[0];
+  const row = findQaRow(q, question, sentences);
+  const start = row >= 0 ? row + 1 : sentences.indexOf(parts[0]);
+  if (start >= 0) {
+    for (let k = start + 1; k < sentences.length && answered.length < 140; k++) {
+      const s = sentences[k];
+      if (s.length <= 2 || s.trim().endsWith("?") || isFaqBullet(s)) break;
+      answered += " " + s;
+    }
   }
   return { answer: answered.slice(0, 420), sources };
 }

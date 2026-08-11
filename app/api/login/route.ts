@@ -16,13 +16,22 @@ export async function POST(req: Request) {
   const email = String(body.email ?? "").trim().toLowerCase();
   const password = String(body.password ?? "");
 
-  const owner = await all<{ id: string; email: string; password_hash: string }>(
+  const owner = await all<{ id: string; email: string; password_hash: string | null }>(
     "SELECT id, email, password_hash FROM owners WHERE email = ?",
     [email],
   );
   const record = owner[0];
 
-  if (!record || !verifyPassword(password, decodeHash(record.password_hash))) {
+  let passwordOk = false;
+  if (record && record.password_hash) {
+    try {
+      passwordOk = verifyPassword(password, decodeHash(record.password_hash));
+    } catch {
+      passwordOk = false;
+    }
+  }
+
+  if (!record || !passwordOk) {
     return NextResponse.json({ error: "invalid credentials" }, { status: 401 });
   }
 

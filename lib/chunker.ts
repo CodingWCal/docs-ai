@@ -30,7 +30,7 @@ function stripTags(html: string): string {
 
 function lineFromBlock(html: string): string {
   const s = html
-    .replace(/<(p|li|tr|div|section|article|header|footer|nav|ul|ol|dt|dd|blockquote|pre|td|th|\/h[1-6]|br)[^>]*>/gi, "\n")
+    .replace(/<(p|li|tr|div|section|article|header|footer|nav|ul|ol|dt|dd|blockquote|pre|td|th|summary|\/h[1-6]|\/summary|\/details|br)[^>]*>/gi, "\n")
     .replace(/<[^>]*>/g, " ")
     .replace(/&nbsp;/gi, " ")
     .replace(/&amp;/gi, "&")
