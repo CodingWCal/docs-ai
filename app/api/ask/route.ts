@@ -73,11 +73,12 @@ export async function POST(req: NextRequest) {
     );
   }
   const dayStart = Date.now() - 24 * 60 * 60 * 1000;
+  const isDemo = embedKey === config.demoEmbedKey;
   const today = await one<{ n: number }>(
     "SELECT COUNT(*) AS n FROM queries WHERE visitor = ? AND created_at >= ?",
     [visitor, dayStart],
   );
-  if (Number(today?.n ?? 0) >= config.dailyChatCap) {
+  if (!isDemo && Number(today?.n ?? 0) >= config.dailyChatCap) {
     return NextResponse.json(
       { error: `Daily question limit reached — come back tomorrow.` },
       { status: 429, headers: corsHeaders() },

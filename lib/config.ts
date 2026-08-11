@@ -36,6 +36,9 @@ export const config = {
     .filter(Boolean),
   retentionDays: Number(process.env.DATABASE_RETENTION_DAYS ?? 30),
   dailyChatCap: Number(process.env.CUSTOMER_CHAT_DAILY_CAP ?? 20),
+  // The official storefront demo is DocsAI's own showcase, not a paying
+  // customer — the daily cap must never throttle the public /d/demo widget.
+  demoEmbedKey: (process.env.DEMO_EMBED_KEY ?? "08538cb3b2f0ee3d26a14052").trim(),
   maxAnswerTokens: Number(process.env.MAX_ANSWER_TOKENS ?? 400),
   openaiKey: (process.env.OPENAI_API_KEY ?? "").trim(),
   googleClientId: clean(process.env.GOOGLE_CLIENT_ID),
