@@ -5,6 +5,11 @@ import { db, all, one } from "@/lib/db";
 import { answerFor, type SourceChunk } from "@/lib/retrieval";
 import { corsHeaders, handleOptions } from "@/lib/cors";
 import { emitEvent } from "@/lib/events";
+import { rateLimit } from "@/lib/rate-limit";
+import { config } from "@/lib/config";
+
+const ASK_MINUTE_LIMIT = 30;
+const ASK_MINUTE_WINDOW_MS = 60_000;
 
 export const runtime = "nodejs";
 
@@ -56,6 +61,27 @@ export async function POST(req: NextRequest) {
   }
   if (!assistant) {
     return NextResponse.json({ error: "assistant not found" }, { status: 404, headers: corsHeaders() });
+  }
+
+  // Per-visitor protections: a 1-minute burst limit in memory, and the spec's
+  // daily chat cap enforced against stored queries.
+  const minute = rateLimit(visitor, ASK_MINUTE_LIMIT, ASK_MINUTE_WINDOW_MS);
+  if (!minute.allowed) {
+    return NextResponse.json(
+      { error: "Too many questions — try again in a minute." },
+      { status: 429, headers: corsHeaders() },
+    );
+  }
+  const dayStart = Date.now() - 24 * 60 * 60 * 1000;
+  const today = await one<{ n: number }>(
+    "SELECT COUNT(*) AS n FROM queries WHERE visitor = ? AND created_at >= ?",
+    [visitor, dayStart],
+  );
+  if (Number(today?.n ?? 0) >= config.dailyChatCap) {
+    return NextResponse.json(
+      { error: `Daily question limit reached — come back tomorrow.` },
+      { status: 429, headers: corsHeaders() },
+    );
   }
 
   const chunks = await all<SourceChunk>(

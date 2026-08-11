@@ -415,6 +415,27 @@ test("engine: ask via embed_key works with no session (widget path)", async () =
   assert.match(body.answer, /ninety nine/i);
 });
 
+test("engine: burst asks hit the daily cap / rate limit (429)", async () => {
+  const cookie = await newOwner();
+  const assistant = await createAssistant(cookie, "Bluebird", SITE);
+  await fetch(`${BASE}/api/crawl`, {
+    method: "POST",
+    headers: { "content-type": "application/json", cookie },
+    body: JSON.stringify({ assistantId: assistant.id }),
+  });
+
+  let limited = 0;
+  for (let i = 0; i < 25; i++) {
+    const res = await fetch(`${BASE}/api/ask`, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ embed_key: assistant.embed_key, question: "How much is it?" }),
+    });
+    if (res.status === 429) limited++;
+  }
+  assert.ok(limited >= 1, "repeat visitor must eventually be throttled (got no 429)");
+});
+
 test("engine: unknowns → 404 (crawl foreign assistant, bad ids)", async () => {
   const ownerA = await newOwner();
   const assistantA = await createAssistant(ownerA, "Bluebird", SITE);
