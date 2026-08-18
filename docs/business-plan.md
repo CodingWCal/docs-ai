@@ -2,6 +2,8 @@
 
 **DocsAI: AI customer-service widget for local businesses** · Author: @codingwcal · Date: **Aug 8, 2026** · Companion: `market-research.md`, `pitch-deck.html`, `investor-email.md`
 
+> **Submission status (updated Aug 17, 2026):** submitted late (program deadline was Aug 16 5:00 PM ET) via PR to `projects/summer26/phase-2-venture`. The pass gate (≥25 qualified external users, ≥1 real investor engagement) was **not met** — 0 qualified external users, 0 investor engagements as of Aug 17. All claims below are targets, not achieved numbers; the honest live counts are in `user-metrics.md`.
+
 ---
 
 ## 1. The Business in One Paragraph
@@ -65,8 +67,8 @@ Funnel: 100 demo visits → 40 signups → 15 assistants created → 8 owners re
 ## 7. Team & Traction (as of today)
 
 - **Founder (@codingwcal):** solo founder/solo developer for the cohort sprint; full stack TS/Next experience from prior program builds including a production learning app with event-instrumented reference API (W4).
-- **Built so far:** PRD, market research, business plan, investor deck (today); app scaffold + engine, widget, dashboard, metrics (this week, see Milestones).
-- **Program pass gate:** ≥25 verified external owners; source = our self-hosted Ludwitt reference instance; date-stamped snapshot committed to the repo (submission window opens Mon Aug 10 9am EDT).
+- **Built so far:** venture packet (Aug 8–9); production app live at docsai-hult.vercel.app with retrieval engine (FAQ-aware ranking, regression-tested), Google OAuth + email signup, widget embed, dashboard, rate limiting + daily caps, LUDWITT events and metrics snapshot (Aug 9–17). 30/30 integration tests, CI (GitHub Actions), lint + typecheck green.
+- **Program pass gate:** ≥25 verified external owners; source = LUDWITT reference instance; date-stamped snapshot in `user-metrics.md`. **Not met as of Aug 17 — 0 qualified external users** (all registered accounts are the founder's or test fixtures; see `user-metrics.md` for the honest breakdown).
 
 ## 8. Risks & Mitigation (top 5)
 
@@ -82,12 +84,12 @@ Funnel: 100 demo visits → 40 signups → 15 assistants created → 8 owners re
 
 | Phase | Scope | Done by |
 |---|---|---|
-| 1 | Research + venture packet | Aug 8–9 (today) |
-| 2 | App scaffold + accounts | Aug 9–10 |
-| 3 | Assistant engine + widget | Aug 10–11 |
-| 4 | Events + snapshot | Aug 11–12 |
-| 5 | Outreach: ≥25 external users + investor email | Aug 12–17 |
-| 6 | Submission PR + merge | by program deadline (window opens Mon Aug 10 9am EDT) |
+| 1 | Research + venture packet | Aug 8–9 ✅ |
+| 2 | App scaffold + accounts | Aug 9–10 ✅ |
+| 3 | Assistant engine + widget | Aug 10–11 ✅ |
+| 4 | Events + snapshot | Aug 11–12 ✅ |
+| 5 | Outreach: ≥25 external users + investor email | Aug 12–17 — **not executed**; begins week 6 |
+| 6 | Submission PR + merge | by program deadline (window opened Mon Aug 10 9am EDT) — **submitted Aug 17, after deadline, honest status** |
 
 ## 10. The Ask
 
