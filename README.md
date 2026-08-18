@@ -13,7 +13,8 @@ No API keys, no setup marathon.
 - **Tailwind CSS v4** with warm editorial tokens (Fraunces / Inter / IBM Plex Mono)
 - **Turso (LibSQL)** — remote database, shared instance with the Week 4 Ludwitt API
 - **jose** — HMAC session cookies; **PBKDF2** (SHA-256, 210k iters) password hashes
-- No external LLM: the answer engine is self-hosted BM25-lite + extractive sentences (PRD Phase 3; `queries.mode = 'template'`)
+- No external LLM: the answer engine is self-hosted BM25-lite + extractive sentences (PRD Phase 3; `queries.mode = 'template'`). Rate limited (30/min/visitor) with a spec daily cap (20/visitor; demo embed exempt via `config.demoEmbedKey`)
+- **CI**: GitHub Actions — lint, typecheck, and the integration suite on every push
 
 ## Architecture
 
@@ -37,9 +38,13 @@ lib/
   crawler.ts          same-origin crawl (regex-based MVP)
   chunker.ts          heading-aware HTML -> text chunks
   retrieval.ts        BM25-lite ranking + extractive answers
+  rate-limit.ts       in-memory per-visitor burst limit on /api/ask
+  events.ts           fire-and-forget LUDWITT event reporting (never throws)
   cors.ts             wildcard CORS for the widget surface
 schema.sql            source of truth (migrations appended, never rewritten)
-tests/api.test.mjs    HTTP-seam integration suite (real dev server + fixture site)
+tests/api.test.mjs    HTTP-seam integration suite (real dev server + fixture
+                      site; throwaway file DB per run — never touches prod)
+scripts/snapshot.mjs  date-stamped metrics snapshot (queries, visitors, grounding)
 ```
 
 ## Local development
@@ -70,5 +75,8 @@ requires the owner session cookie.
 ## Sprint context
 
 Week 5 venture (Hult Summer Pilot): venture packet lives in `docs/`
-(market research, business plan, pitch deck, investor email). Cursor Boston
-submission ships via PR on the cohort fork, window Aug 10–18.
+(market research, business plan, pitch deck, investor email + engagement
+log, date-stamped user metrics). Phase 2 submission: PR #1 against the
+`projects/summer26/phase-2-venture` base branch (submitted Aug 17, after the
+Aug 16 deadline, with honest gate status — 0 qualified external users and 0
+investor engagements to date).
